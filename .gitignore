@@ -1,0 +1,10 @@
+# Build output
+.build/
+.swiftpm/
+dist/
+
+# Editors and macOS
+.vscode/
+.idea/
+*.xcodeproj/
+.DS_Store
