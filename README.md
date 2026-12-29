@@ -21,6 +21,8 @@ real pixels are offered, so nothing looks stretched.
   over DDC/CI. Other monitors have their picture dimmed while the app runs.
 - **Brightness keys**: the keyboard's keys can control the external monitor the
   pointer is on. Turn it on in Settings.
+- **Input language**: the menu bar icon's screen can fill in while you type Korean,
+  in place of the Mac's input menu. Turn it on in Settings.
 - **Rotation**, for external monitors.
 - **Arrangement**: drag displays into place on the map, make one the main
   display, or mirror. **Arrange…** opens Displays in System Settings.

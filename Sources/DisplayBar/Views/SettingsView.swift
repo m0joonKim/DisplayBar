@@ -3,6 +3,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(BrightnessKeys.self) private var keys
+    @Environment(InputLanguage.self) private var language
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
 
     var body: some View {
@@ -11,6 +12,10 @@ struct SettingsView: View {
             Toggle(isOn: Binding(get: { keys.isEnabled }, set: { keys.setEnabled($0) })) {
                 Text("Brightness keys control external monitors")
                 Text("Changes the monitor the pointer is on.")
+            }
+            Toggle(isOn: Binding(get: { language.isEnabled }, set: { language.setEnabled($0) })) {
+                Text("Show input language in the menu bar icon")
+                Text("The screen is filled while typing Korean.")
             }
         }
         .formStyle(.grouped)

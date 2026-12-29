@@ -5,15 +5,23 @@ struct DisplayBarApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     var body: some Scene {
-        MenuBarExtra("DisplayBar", systemImage: "display") {
+        MenuBarExtra {
             PanelView()
                 .environment(appDelegate.store)
                 .environment(appDelegate.brightnessKeys)
+        } label: {
+            if appDelegate.inputLanguage.isEnabled {
+                Image(nsImage: appDelegate.inputLanguage.isKorean ? MenuBarIcon.filled : MenuBarIcon.empty)
+            } else {
+                Label("DisplayBar", systemImage: MenuBarIcon.symbol)
+            }
         }
         .menuBarExtraStyle(.window)
 
         Settings {
-            SettingsView().environment(appDelegate.brightnessKeys)
+            SettingsView()
+                .environment(appDelegate.brightnessKeys)
+                .environment(appDelegate.inputLanguage)
         }
     }
 }
@@ -21,11 +29,13 @@ struct DisplayBarApp: App {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let store = DisplayStore()
+    let inputLanguage = InputLanguage()
     private(set) lazy var brightnessKeys = BrightnessKeys(store: store)
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         store.start()
         brightnessKeys.start()
+        inputLanguage.start()
         #if DEBUG
         if let path = ProcessInfo.processInfo.environment["DISPLAYBAR_SNAPSHOT"] {
             Task { await snapshot(to: path) }
@@ -40,7 +50,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func snapshot(to path: String) async {
         try? await Task.sleep(for: .seconds(3))
         await draw(PanelContents().environment(store), to: path)
-        await draw(SettingsView().environment(brightnessKeys), to: path + "-settings.png")
+        await draw(SettingsView().environment(brightnessKeys).environment(inputLanguage), to: path + "-settings.png")
         exit(0)
     }
 
