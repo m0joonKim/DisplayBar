@@ -8,7 +8,7 @@ real pixels are offered, so nothing looks stretched.
 
 [README in Korean](README.ko.md)
 
-<p align="center"><img src="docs/panel.png" width="320" alt="The DisplayBar panel"></p>
+<p align="center"><img src="docs/menubar.png" width="360" alt="The DisplayBar panel"></p>
 
 ## Features
 
@@ -24,8 +24,10 @@ real pixels are offered, so nothing looks stretched.
 - **Input language**: the menu bar icon's screen can fill in while you type Korean,
   in place of the Mac's input menu. Turn it on in Settings.
 - **Rotation**, for external monitors.
+- **Mirror**: pick, for each display, whose picture it shows. The others stay as
+  they are.
 - **Arrangement**: drag displays into place on the map, make one the main
-  display, or mirror. **Arrange…** opens Displays in System Settings.
+  display. **Arrange…** opens Displays in System Settings.
 - **Presets**: the bookmark at the bottom saves every display's resolution,
   refresh rate and brightness under a name, and applies them in one go.
 - **Undo** shows for 15 seconds after a change of resolution, refresh rate or
@@ -71,7 +73,8 @@ displayctl set DELL 1920x1080 60
 displayctl brightness DELL 50
 displayctl rotate DELL 90
 displayctl main DELL
-displayctl mirror on
+displayctl mirror LG DELL      # the LG shows the DELL's picture; off to stop
+displayctl mirror on           # all show the main one's; off to stop
 ```
 
 ## How it works

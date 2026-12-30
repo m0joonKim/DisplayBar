@@ -12,7 +12,7 @@ struct ArrangementMap: View {
     private let area = CGSize(width: 292, height: 120)
 
     var body: some View {
-        let bounds = store.items.map(\.frame).reduce(CGRect.null) { $0.union($1) }
+        let bounds = store.placedItems.map(\.frame).reduce(CGRect.null) { $0.union($1) }
         // Leaves a margin to drag into.
         let scale = min((area.width - 60) / max(bounds.width, 1), (area.height - 28) / max(bounds.height, 1))
         ZStack {
@@ -22,7 +22,7 @@ struct ArrangementMap: View {
                     .frame(width: landing.width * scale, height: landing.height * scale)
                     .position(position(of: landing, in: bounds, scale: scale))
             }
-            ForEach(store.items) { item in
+            ForEach(store.placedItems) { item in
                 let isDragged = drag?.id == item.id
                 DisplayTile(item: item, isSelected: item.id == selectedID)
                     .frame(width: max(item.frame.width * scale - 2, 4), height: max(item.frame.height * scale - 2, 4))
@@ -60,7 +60,7 @@ struct ArrangementMap: View {
 
     /// Where the dragged display would go if let go now.
     private func landing(scale: CGFloat) -> CGRect? {
-        guard let drag, let item = store.items.first(where: { $0.id == drag.id }) else { return nil }
+        guard let drag, let item = store.placedItems.first(where: { $0.id == drag.id }) else { return nil }
         return store.placement(moving: item, to: target(of: item, moved: drag.offset, scale: scale))?[item.id]
     }
 }

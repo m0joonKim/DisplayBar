@@ -66,7 +66,7 @@ struct DisplaySection: View {
                 Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer()
-            if store.items.count > 1, !store.isMirrored {
+            if store.placedItems.count > 1, item.mirrorSource == nil {
                 if item.isMain {
                     Text("Main").font(.caption).foregroundStyle(.secondary)
                 } else {

@@ -40,6 +40,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let path = ProcessInfo.processInfo.environment["DISPLAYBAR_SNAPSHOT"] {
             Task { await snapshot(to: path) }
         }
+        if let path = PanelPicture.path {
+            Task { await PanelPicture.take(to: path) }
+        }
         #endif
     }
 

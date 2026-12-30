@@ -25,6 +25,8 @@ final class DisplayItem: Identifiable {
     let rotation: Int
     let canRotate: Bool
     fileprivate(set) var isMain: Bool
+    /// The display whose picture this one shows, if not its own.
+    fileprivate(set) var mirrorSource: CGDirectDisplayID?
     fileprivate(set) var frame: CGRect
     fileprivate(set) var current: DisplayMode? {
         didSet { if current != oldValue { updateRates() } }
@@ -46,6 +48,7 @@ final class DisplayItem: Identifiable {
         rotation = display.rotation
         canRotate = Arrangement.canRotate(display.id)
         isMain = display.isMain
+        mirrorSource = Arrangement.mirrorSource(of: display.id)
         frame = display.frame
         updateRates()
     }
@@ -63,7 +66,8 @@ final class DisplayItem: Identifiable {
 @MainActor @Observable
 final class DisplayStore {
     private(set) var items: [DisplayItem] = []
-    private(set) var isMirrored = false
+    /// The displays with a picture and a place of their own.
+    var placedItems: [DisplayItem] { items.filter { $0.mirrorSource == nil } }
     private(set) var profiles = Profile.saved()
     var lastError: String?
     /// What puts back the last change, while it can still be undone.
@@ -91,7 +95,6 @@ final class DisplayStore {
     /// Takes in connected, removed and changed displays.
     func reload() {
         let displays = Display.all()
-        isMirrored = Arrangement.isMirrored
         dimmer.keepOnly(displays.map(\.id))
         let known = items
         let updated = displays.map { display -> DisplayItem in
@@ -101,6 +104,7 @@ final class DisplayStore {
             }), !item.modes.isEmpty {
                 item.current = display.currentMode
                 item.isMain = display.isMain
+                item.mirrorSource = Arrangement.mirrorSource(of: display.id)
                 item.frame = display.frame
                 // A mode change can reset the gamma tables.
                 if item.isSoftwareDimmed { dimmer.setLevel(item.brightness, on: item.id) }
@@ -199,8 +203,9 @@ final class DisplayStore {
 
     // These aren't undone, so an earlier change can't be either: Undo would
     // seem to be about them.
-    func setMirrored(_ isOn: Bool) {
-        if change({ try Arrangement.setMirrored(isOn) }) { undoSteps = [] }
+    func setMirror(_ item: DisplayItem, of source: CGDirectDisplayID?) {
+        guard source != item.mirrorSource else { return }
+        if change({ try Arrangement.setMirror(item.id, of: source) }) { undoSteps = [] }
     }
 
     func makeMain(_ item: DisplayItem) {
@@ -213,12 +218,12 @@ final class DisplayStore {
 
     /// Where every display would be if one were dropped at a point.
     func placement(moving item: DisplayItem, to origin: CGPoint) -> [DisplayItem.ID: CGRect]? {
-        Placement.frames(items.map { ($0.id, $0.frame) }, moving: item.id, to: origin)
+        Placement.frames(placedItems.map { ($0.id, $0.frame) }, moving: item.id, to: origin)
     }
 
     func move(_ item: DisplayItem, to origin: CGPoint) {
         guard let frames = placement(moving: item, to: origin) else { return }
-        let before = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0.frame) })
+        let before = Dictionary(uniqueKeysWithValues: placedItems.map { ($0.id, $0.frame) })
         guard frames != before else { return }
         undoable {
             guard change({ try Arrangement.place(frames) }) else { return }

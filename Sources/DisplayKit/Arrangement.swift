@@ -4,30 +4,60 @@ import Foundation
 /// How the displays relate to each other: which is the main one, mirroring
 /// and rotation.
 public enum Arrangement {
-    public static var isMirrored: Bool { Display.onlineIDs.contains { CGDisplayIsInMirrorSet($0) != 0 } }
+    /// The display whose picture this one shows, if not its own.
+    public static func mirrorSource(of id: CGDirectDisplayID) -> CGDirectDisplayID? {
+        let source = CGDisplayMirrorsDisplay(id)
+        return source == kCGNullDirectDisplay ? nil : source
+    }
 
-    /// Shows the main display's picture on all the others, or stops doing so.
+    private static var mirroring: Mirroring<CGDirectDisplayID> {
+        Mirroring(Dictionary(uniqueKeysWithValues: Display.onlineIDs.compactMap { id in mirrorSource(of: id).map { (id, $0) } }))
+    }
+
+    /// Has one display show another's picture, or its own again.
+    public static func setMirror(_ id: CGDirectDisplayID, of source: CGDirectDisplayID?) throws {
+        var wanted = mirroring
+        wanted.set(id, to: source)
+        try apply(wanted)
+    }
+
+    /// Shows the main display's picture on all the others, or stops all
+    /// mirroring.
     public static func setMirrored(_ isOn: Bool) throws {
-        guard isOn != isMirrored else { return }
-        let ids = Display.onlineIDs, main = CGMainDisplayID()
-        if isOn { saveOrigins(of: ids) }
+        let main = CGMainDisplayID()
+        try apply(Mirroring(isOn ? Dictionary(uniqueKeysWithValues: Display.onlineIDs.filter { $0 != main }.map { ($0, main) }) : [:]))
+    }
+
+    private static func apply(_ wanted: Mirroring<CGDirectDisplayID>) throws {
+        let ids = Display.onlineIDs, before = mirroring
+        guard wanted != before else { return }
+        saveOrigins(of: ids.filter { before.sources[$0] == nil })
         try configure { config in
-            for id in ids where id != main {
-                let result = CGConfigureDisplayMirrorOfDisplay(config, id, isOn ? main : kCGNullDirectDisplay)
+            // The main display is about to show another, which takes its place.
+            if let next = wanted.sources[CGMainDisplayID()] {
+                let offset = CGDisplayBounds(next).origin
+                for id in ids where before.sources[id] == nil && wanted.sources[id] == nil {
+                    let origin = CGDisplayBounds(id).origin
+                    let result = CGConfigureDisplayOrigin(config, id, Int32(origin.x - offset.x), Int32(origin.y - offset.y))
+                    guard result == .success else { return result }
+                }
+            }
+            for id in ids where wanted.sources[id] != before.sources[id] {
+                let result = CGConfigureDisplayMirrorOfDisplay(config, id, wanted.sources[id] ?? kCGNullDirectDisplay)
                 guard result == .success else { return result }
             }
             return .success
         }
-        // Puts the displays back where they were beside each other.
-        if !isOn { try restoreOrigins(of: ids) }
+        // Puts the displays with their own picture again back where they were.
+        try restoreOrigins(of: ids.filter { before.sources[$0] != nil && wanted.sources[$0] == nil })
     }
 
     /// The main display is the one at (0, 0); the rest keep their places around it.
     public static func setMain(_ id: CGDirectDisplayID) throws {
         guard CGDisplayIsMain(id) == 0 else { return }
-        guard !isMirrored else { throw DisplayError("Turn off mirroring first.") }
+        guard mirrorSource(of: id) == nil else { throw DisplayError("Turn off this display's mirroring first.") }
         let offset = CGDisplayBounds(id).origin
-        try setOrigins(Display.onlineIDs.map { id in
+        try setOrigins(Display.onlineIDs.filter { mirrorSource(of: $0) == nil }.map { id in
             let origin = CGDisplayBounds(id).origin
             return (id, CGPoint(x: origin.x - offset.x, y: origin.y - offset.y))
         })
@@ -36,7 +66,6 @@ public enum Arrangement {
     /// Moves displays, keeping the main one main: whatever origin it's given
     /// becomes (0, 0), and the rest move with it.
     public static func place(_ frames: [CGDirectDisplayID: CGRect]) throws {
-        guard !isMirrored else { throw DisplayError("Turn off mirroring first.") }
         guard let main = frames[CGMainDisplayID()]?.origin else { return }
         try setOrigins(frames.map { ($0, CGPoint(x: $1.minX - main.x, y: $1.minY - main.y)) })
     }
@@ -106,8 +135,9 @@ public enum Arrangement {
 
     private static let originsKey = "originsBeforeMirroring"
 
+    /// Remembers where displays are, over what was known of them.
     private static func saveOrigins(of ids: [CGDirectDisplayID]) {
-        var origins: [String: [Int]] = [:]
+        var origins = UserDefaults.standard.dictionary(forKey: originsKey) as? [String: [Int]] ?? [:]
         for id in ids {
             let origin = CGDisplayBounds(id).origin
             origins[Display.storageKey(of: id)] = [Int(origin.x), Int(origin.y)]
@@ -116,11 +146,14 @@ public enum Arrangement {
     }
 
     private static func restoreOrigins(of ids: [CGDirectDisplayID]) throws {
-        guard let origins = UserDefaults.standard.dictionary(forKey: originsKey) as? [String: [Int]] else { return }
-        UserDefaults.standard.removeObject(forKey: originsKey)
-        let places = ids.compactMap { id in origins[Display.storageKey(of: id)].map { (id, $0) } }
+        let keys = Display.onlineIDs.map(Display.storageKey)
         // Two identical monitors share a key and can't be told apart.
-        guard places.count == ids.count, origins.count == ids.count else { return }
-        try setOrigins(places.map { ($0, CGPoint(x: $1[0], y: $1[1])) })
+        guard !ids.isEmpty, Set(keys).count == keys.count,
+              let origins = UserDefaults.standard.dictionary(forKey: originsKey) as? [String: [Int]],
+              // The places are from the main display, which may be another now.
+              let main = origins[Display.storageKey(of: CGMainDisplayID())] else { return }
+        try setOrigins(ids.compactMap { id in
+            origins[Display.storageKey(of: id)].map { (id, CGPoint(x: $0[0] - main[0], y: $0[1] - main[1])) }
+        })
     }
 }

@@ -52,10 +52,11 @@ struct PanelContents: View {
                 Divider()
             }
             if store.items.count > 1 {
-                if let selected, !store.isMirrored {
-                    ArrangementMap(selectedID: selected.id) { selectedID = $0 }
+                if let selected, store.placedItems.count > 1 {
+                    // A display that mirrors another is where that one is.
+                    ArrangementMap(selectedID: selected.mirrorSource ?? selected.id) { selectedID = $0 }
                 }
-                ArrangementRow()
+                if let selected { ArrangementRow(item: selected) }
                 Divider()
             }
             PanelFooter()
@@ -103,15 +104,25 @@ private struct DisplayTabs: View {
     }
 }
 
-/// What concerns all the displays, not one.
+/// Whose picture the display shows, its own or another's, and where to arrange
+/// them all.
 private struct ArrangementRow: View {
     @Environment(DisplayStore.self) private var store
+    let item: DisplayItem
 
     var body: some View {
-        HStack {
-            Toggle("Mirror", isOn: Binding(get: { store.isMirrored }, set: { store.setMirrored($0) }))
-                .toggleStyle(.switch)
-            Spacer()
+        HStack(spacing: 8) {
+            SectionTitle("Mirror")
+            Picker("Mirror", selection: Binding(get: { item.mirrorSource }, set: { store.setMirror(item, of: $0) })) {
+                Text("Off").tag(CGDirectDisplayID?.none)
+                ForEach(store.items.filter { $0.id != item.id && ($0.mirrorSource == nil || $0.id == item.mirrorSource) }) { other in
+                    Text(verbatim: other.display.name).tag(Optional(other.id))
+                }
+            }
+            .labelsHidden()
+            .frame(maxWidth: 140)
+            .help("Shows another display's picture on \(item.display.name).")
+            Spacer(minLength: 0)
             // macOS's own map of the displays, to drag them into place.
             Button("Arrange…") { SystemSettings.open("com.apple.Displays-Settings.extension") }
         }

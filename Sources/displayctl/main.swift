@@ -14,7 +14,8 @@ Usage:
   displayctl brightness <display> [0-100]
   displayctl main <display>
   displayctl rotate <display> <0|90|180|270>
-  displayctl mirror <on|off>
+  displayctl mirror <display> <display|off>   Shows the second one's picture on the first
+  displayctl mirror <on|off>                  All show the main one's, or none
 <display> is a number from list, or part of a name.
 """
 
@@ -95,8 +96,16 @@ case "rotate":
     guard args.count > 2, let degrees = Int(args[2]) else { fail(usage) }
     do { try MainActor.assumeIsolated { try Arrangement.rotate(d.id, to: degrees) } } catch { fail(error.localizedDescription) }
 case "mirror":
-    guard args.count > 1, ["on", "off"].contains(args[1]) else { fail(usage) }
-    do { try Arrangement.setMirrored(args[1] == "on") } catch { fail(error.localizedDescription) }
+    do {
+        if args.count == 2, ["on", "off"].contains(args[1]) {
+            try Arrangement.setMirrored(args[1] == "on")
+        } else {
+            guard args.count == 3 else { fail(usage) }
+            let shown = args[2] == "off" ? nil : display(2).id
+            guard shown != display(1).id else { fail("A display can't mirror itself.") }
+            try Arrangement.setMirror(display(1).id, of: shown)
+        }
+    } catch { fail(error.localizedDescription) }
 default:
     fail(usage)
 }

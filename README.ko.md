@@ -7,7 +7,7 @@
 
 [English](README.md)
 
-<p align="center"><img src="docs/panel.png" width="320" alt="DisplayBar 패널"></p>
+<p align="center"><img src="docs/menubar.png" width="360" alt="DisplayBar 패널"></p>
 
 ## 기능
 
@@ -22,7 +22,8 @@
 - **한/영 표시**: 한글 입력 중에는 메뉴바 아이콘의 화면이 채워져 맥의 입력 메뉴를
   대신합니다. Settings에서 켭니다.
 - **회전**: 외장 모니터만 됩니다.
-- **배치**: 그림에서 모니터를 끌어 옮기고, 주 모니터를 바꾸고, 미러링합니다.
+- **미러링**: 화면마다 어느 화면을 보여줄지 고릅니다. 나머지 화면은 그대로입니다.
+- **배치**: 그림에서 모니터를 끌어 옮기고, 주 모니터를 바꿉니다.
   **Arrange…** 는 시스템 설정의 디스플레이 화면을 엽니다.
 - **프리셋**: 맨 아래 책갈피로 모든 화면의 해상도, 주사율, 밝기를 이름 붙여 저장하고
   한 번에 적용합니다.
@@ -67,7 +68,8 @@ displayctl set DELL 1920x1080 60
 displayctl brightness DELL 50
 displayctl rotate DELL 90
 displayctl main DELL
-displayctl mirror on
+displayctl mirror LG DELL      # LG에 DELL 화면을 띄움. 끄려면 off
+displayctl mirror on           # 모두 주 모니터를 따라감. 끄려면 off
 ```
 
 ## 동작 방식
